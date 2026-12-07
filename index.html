@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentVault — Rent Ledger, Receipts & WhatsApp Reminders for Pakistan</title>
+  <meta name="description" content="RentVault helps Pakistani landlords and tenants manage properties, rent records, digital receipts and WhatsApp reminders in one secure place." />
+  <meta name="theme-color" content="#020617" />
+  <meta property="og:title" content="RentVault — Smart Property & Rent OS" />
+  <meta property="og:description" content="Rent ledger, digital receipts and WhatsApp reminders for landlords and tenants in Pakistan." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2310b981'/%3E%3Ctext x='50' y='68' font-size='52' font-weight='bold' text-anchor='middle' fill='%23020617' font-family='Arial'%3ERV%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col">
+  <nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950">RV</div>
+        <span class="text-xl font-bold tracking-tight text-white">Rent<span class="text-emerald-400">Vault</span></span>
+      </div>
+      <div id="nav-actions" class="hidden flex items-center gap-3">
+        <span id="user-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 uppercase font-semibold"></span>
+        <button onclick="editProfile()" class="text-sm text-slate-400 hover:text-white">Profile</button>
+        <button onclick="logout()" class="text-sm text-slate-400 hover:text-white">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="auth-section" class="flex-1 w-full max-w-5xl mx-auto px-4 py-10 grid md:grid-cols-2 gap-10 items-center">
+    <section>
+      <span class="inline-block text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 mb-4">Made for Pakistan 🇵🇰</span>
+      <h1 class="text-3xl md:text-4xl font-extrabold text-white leading-tight">Kiraya ka poora hisaab,<br /><span class="text-emerald-400">ek hi jagah.</span></h1>
+      <p class="text-slate-400 mt-4">The simple, secure rent manager for landlords and tenants. No more registers, no more arguments about who paid what.</p>
+      <ul class="mt-6 space-y-3 text-sm text-slate-300">
+        <li>✅ <b class="text-white">Rent ledger</b> for every property, unit and tenant</li>
+        <li>💬 <b class="text-white">WhatsApp reminders</b> sent to the tenant's own number</li>
+        <li>🧾 <b class="text-white">Digital receipts</b> you can save as PDF</li>
+        <li>📸 <b class="text-white">Payment proof upload</b> from the tenant's phone</li>
+        <li>🔒 <b class="text-white">Private &amp; secure</b>: you only ever see your own data</li>
+      </ul>
+    </section>
+
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <h2 class="text-2xl font-bold text-white mb-1">Welcome to RentVault</h2>
+      <p class="text-sm text-slate-400 mb-6">Login or create your free account.</p>
+
+      <div class="flex gap-2 mb-6 bg-slate-950 p-1 rounded-lg border border-slate-800">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="w-1/2 py-2 text-sm font-medium rounded-md bg-emerald-500 text-slate-950">Login</button>
+        <button id="tab-signup" onclick="switchAuthTab('signup')" class="w-1/2 py-2 text-sm font-medium rounded-md text-slate-400">Create Account</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-4">
+        <div id="signup-fields" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Full Name</label>
+            <input type="text" id="full_name" autocomplete="name" placeholder="e.g. Ali Raza" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">WhatsApp Number</label>
+            <input type="tel" id="phone_whatsapp" autocomplete="tel" placeholder="923001234567" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Account Role</label>
+            <select id="role" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500">
+              <option value="tenant">Tenant (Kirayedar)</option>
+              <option value="owner">Property Owner / Landlord</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Email Address</label>
+          <input type="email" id="email" required autocomplete="email" placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="block text-xs text-slate-400">Password</label>
+            <button type="button" onclick="forgotPassword()" class="text-xs text-emerald-400 hover:text-emerald-300">Forgot password?</button>
+          </div>
+          <div class="relative">
+            <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 pr-14 rounded-lg bg-slate-950 border border-slate-800 text-white focus:outline-none focus:border-emerald-500" />
+            <button type="button" onclick="const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Show':'Hide'" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" id="auth-btn" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold transition">Login</button>
+      </form>
+      <p id="auth-msg" class="text-xs text-center mt-4 text-emerald-400"></p>
+    </div>
+  </main>
+
+  <main id="dashboard-section" class="hidden flex-1 w-full max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <div id="dashboard-header" class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+      <div>
+        <h2 id="welcome-title" class="text-2xl font-bold text-white">Dashboard</h2>
+        <p id="welcome-sub" class="text-sm text-slate-400 mt-1">Manage your properties, rent ledgers, and verified receipts.</p>
+      </div>
+      <div id="quick-actions" class="flex flex-wrap gap-3"></div>
+    </div>
+    <div id="dashboard-content" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+  </main>
+
+  <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
+    © 2026 RentVault · Rent management made simple for Pakistan
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
